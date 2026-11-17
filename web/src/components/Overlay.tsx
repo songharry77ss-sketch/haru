@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useHaru } from '../lib/store'
 import { Back, Close, Phone } from './Icons'
 
@@ -33,9 +34,14 @@ export function Panel({ title, onClose, children, right, className = '' }: { tit
   )
 }
 
-/** Bottom sheet for short tasks. */
+/**
+ * Bottom sheet for short tasks. It is drawn at the app frame rather than where it is declared:
+ * inside a scrolling or positioned container it would be sized and clipped by that container
+ * (the diary's "write" sheet used to lose its save button that way).
+ */
 export function Sheet({ open, onClose, children, label }: { open: boolean; onClose: () => void; children: ReactNode; label: string }) {
-  return (
+  const host = typeof document === 'undefined' ? null : (document.querySelector('main.frame') ?? document.body)
+  const sheet = (
     <AnimatePresence>
       {open && (
         <motion.div className="sheet-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
@@ -60,6 +66,7 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
       )}
     </AnimatePresence>
   )
+  return host ? createPortal(sheet, host) : sheet
 }
 
 export function Toasts() {
