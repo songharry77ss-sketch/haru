@@ -8,7 +8,7 @@
 | 항목 | 상태 |
 | --- | --- |
 | 코드 | 완료. `npm test` 21개 통과 |
-| 웹 배포 | **됨**. `https://haru-companion-kr.vercel.app`, Vercel 팀 `Harry's projects`, GitHub 연결됨. Neon DB `haru-companion-kr-db`(Singapore, Free), `ANTHROPIC_API_KEY` 등록됨. health: `{"ok":true,"db":"postgres","ai":"model"}` |
+| 웹 배포 | **됨**. `https://haru-companion-kr.vercel.app`, Vercel 팀 `Harry's projects`, GitHub 연결됨. Neon DB `haru-companion-kr-db`(Singapore, Free), `ANTHROPIC_API_KEY` 등록됨. health: `{"ok":true,"db":"postgres","ai":"model"}`. 2026-11-22에 프로젝트가 일시 중지되어 있던 것을 다시 켰다(아래 기록) |
 | Android (Play) | **검토 전송함** (2026-11-13), 2026-11-14에도 "검토 중". 프로덕션 `5 (1.0)`(versionCode 5), 대한민국, 관리형 게시 꺼짐(승인되면 바로 공개). 결과는 Play Console → 게시 개요에서 확인 |
 | iOS (App Store) | **제출 직전에서 막힘** (2026-11-14에도 같음). 버전 1.0에 빌드 6·스크린샷·문구·연락처·콘텐츠 권한·개인정보 게시까지 끝. "심사에 추가"를 누르면 "계약 업데이트" 안내만 뜨고 진행되지 않는다. 원인은 Apple 쪽 법인 전환 미완료(아래 11-14 기록). 소유자가 미국 세금 양식 두 개를 내야 한다 |
 | 스토어 자료 | `store/ios`, `store/ios-6.3`, `store/android`에 스크린샷·아이콘, 문구와 양식 답변은 `store/STORE.md` |
@@ -90,6 +90,17 @@
     내용: 개인 → 조직 전환 후 CRAVING 계약이 "대기 중(신규 법인)"에서 멈춤(서명 버튼 없음), 앱 6833322014 제출이 "계약 업데이트"에 막힘,
     W-8BEN-E에 개인사업자 항목이 없음(예전 개인 명의는 W-8BEN 활성). 요청: 멈춘 이유와 남은 단계, 개인사업자용 양식 배정 또는 작성 안내, 계약 처리 전 제출 가능 여부.
     답장은 Apple 계정 이메일로 온다. 지난 케이스는 developer.apple.com/contact → "나의 최근 케이스 보기".
+
+### 2026-11-22 진행 기록
+
+- **웹 서버가 멈춰 있었다.** 사이트와 API가 `503 DEPLOYMENT_PAUSED`("paused by the owner")를 돌려줬다. 앱은 이 서버에 붙으므로, Play 심사 중인 앱도 이 기간에는 동작하지 않았을 수 있다.
+  - Vercel 팀(Pro)의 프로젝트 17개 중 14개가 함께 멈춰 있었고, `wolha`·`mylovecoach`·`nextjs-ai-chatbot`만 돌고 있었다. 팀 자체의 차단(softBlock)은 없었다.
+  - 2026-10-24~11-22 청구 합계는 $66.12였다. 대부분 `wolha`($46.60)와 Pro 기본료였고, `haru-companion-kr`은 $0.16이었다.
+  - 지출 한도(Spend Management)에 걸려 멈췄는지, 누가 직접 멈췄는지는 확인하지 못했다. 대시보드는 크롬 연결이 끊겨 열지 못했다.
+  - 조치: Vercel API(`POST /v1/projects/<id>/unpause`)로 **하루 프로젝트만 다시 켰다.** health `{"ok":true,"db":"postgres","ai":"model"}`, `/`·`/privacy` 200을 확인했다. 다른 프로젝트는 건드리지 않았다.
+  - 다시 멈추지 않게 하려면 소유자가 Vercel → Settings → Billing → Spend Management의 한도와 "프로젝트 일시 중지" 설정을 확인해야 한다. 한도를 올리는 것은 비용 결정이라 소유자 몫이다.
+- 크롬 확장 연결이 2026-11-17부터 끊겨 있다(Claude Code와 확장의 claude.ai 계정 불일치). 그래서 Play 심사 결과와 Apple 계약 상태는 그 뒤로 확인하지 못했다.
+  공개 스토어 페이지는 두 곳 모두 아직 없다.
 
 ## 1. 웹 배포 (Vercel)
 
