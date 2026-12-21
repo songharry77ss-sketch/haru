@@ -4,7 +4,7 @@ import { Character, type CharacterHandle } from '../components/Character'
 import { FriendFace } from '../components/FriendFace'
 import { Back, Check } from '../components/Icons'
 import { Sheet } from '../components/Overlay'
-import { api } from '../lib/api'
+import { PUBLIC_URL, api } from '../lib/api'
 import { CHARACTERS, type CharacterId } from '../lib/characters'
 import { tap } from '../lib/native'
 import { asset, useHaru } from '../lib/store'
@@ -213,7 +213,22 @@ export function Onboarding() {
               <ul className="promises">
                 <li>
                   <b>🔒 나만의 이야기</b>
-                  <span>대화와 일기는 나만 볼 수 있어요. 보호자에게는 마음 리포트만 보여져요.</span>
+                  <span>대화와 일기 내용은 보호자에게 보이지 않아요. 보호자에게는 마음 리포트만 보여져요.</span>
+                </li>
+                <li>
+                  <b>✉️ 답장은 외부 AI가 만들어요</b>
+                  <span>
+                    답장을 만들려고 별명과 나이대, 대화 내용, 최근 일기 일부를 미국 회사 Anthropic의 AI(Claude)로 보내요.
+                    전화번호와 이메일은 보내기 전에 가려요.
+                  </span>
+                  <span className="promise-links">
+                    <a href={`${PUBLIC_URL}/privacy`} target="_blank" rel="noreferrer">
+                      개인정보처리방침
+                    </a>
+                    <a href={`${PUBLIC_URL}/terms`} target="_blank" rel="noreferrer">
+                      이용약관
+                    </a>
+                  </span>
                 </li>
                 <li>
                   <b>🤝 힘들 땐 어른과 함께</b>
@@ -232,7 +247,7 @@ export function Onboarding() {
               </ul>
               <label className="agree">
                 <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-                <span>{age === 'child' ? '보호자와 함께 읽었어요' : '모두 읽었고 약속할게요'}</span>
+                <span>{age === 'child' ? '보호자와 함께 읽었고, 외부 AI로 보내는 데 동의해요' : '모두 읽었고, 외부 AI로 보내는 데 동의해요'}</span>
               </label>
               <div className="ob-actions">
                 <button className="btn block" disabled={!agree || busy} onClick={start}>
