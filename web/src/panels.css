@@ -1560,8 +1560,19 @@
   line-height: 1.5;
   word-break: keep-all;
 }
+.promises .promise-links {
+  display: flex;
+  gap: 14px;
+  margin-top: 4px;
+}
+.promises .promise-links a {
+  color: inherit;
+  text-decoration: underline;
+  padding: 6px 0;
+}
 .agree {
   display: flex;
+  word-break: keep-all;
   align-items: center;
   gap: 10px;
   margin: 18px 4px 0;
