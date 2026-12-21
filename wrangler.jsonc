@@ -1,0 +1,25 @@
+{
+  // 하루 운영 서버(2026-12-21 Vercel 정지로 옮김). 화면은 정적 파일, /api/* 만 서버 코드가 받는다.
+  // 배포: npm run deploy:cf   비밀값(DATABASE_URL, ANTHROPIC_API_KEY)은 npx wrangler secret put 으로 소유자가 넣는다.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "haru",
+  "main": "server/src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./web/dist",
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "single-page-application"
+  },
+  "alias": {
+    "@electric-sql/pglite": "./server/src/pglite-unavailable.ts",
+    "iconv-lite": "./server/src/iconv-worker.ts"
+  },
+  "vars": { "CLOUDFLARE_WORKER": "1" },
+  // 요청마다 DB 를 여러 번 부르므로 Neon(싱가포르) 옆에서 돌린다
+  "placement": { "region": "aws:ap-southeast-1" },
+  "routes": [{ "pattern": "haru.craving.win", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}

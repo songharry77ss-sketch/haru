@@ -28,7 +28,9 @@
 - 포즈: 전신 포즈 그림은 토끼가 `web/public/img/pose/*.webp`, 나머지는 `pose/<id>/*.webp`(495×780, 투명 배경, 캐릭터마다 같은 이름 79개 + `stand`, `hug`).
   목록과 상황별 선택은 `lib/poses.ts`. 포즈가 나오는 동안에는 꾸미기 아이템을 그리지 않는다.
 - `web/android`, `web/ios` Capacitor 프로젝트. 앱 ID `kr.haru.companion`. 앱이 접속할 서버 주소는 `web/.env.native`
-- `scripts/build-vercel.mjs` Vercel 빌드, `vercel.json`이 이를 호출 → `main`에 push 하면 자동 배포
+- 운영 서버는 Cloudflare Worker `haru`(https://haru.craving.win, 2026-12-21 Vercel 정지로 옮김). 입구 `server/src/worker.ts`, 설정 `wrangler.jsonc`, 배포 `npm run deploy:cf`.
+  Workers 는 요청끼리 DB 연결을 나눠 쓸 수 없어서 `db.ts`의 `withRequestDb`가 요청마다 연결을 열고 닫는다
+- `scripts/build-vercel.mjs`·`vercel.json`은 옛 Vercel 배포용이다. 옛 주소를 쓰는 앱이 사라지면 지운다
 - `store/` 스토어 스크린샷과 등록 문구(`STORE.md`). 화면이 바뀌면 개발 서버를 켠 채 `node scripts/store-shots.mjs`로 홈·먹이·대화·꾸미기 장면을 다시 찍는다
 
 ## 지켜야 할 것

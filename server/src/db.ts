@@ -7,6 +7,7 @@
  * Queries use `?` placeholders; they are rewritten to $1, $2, … before they reach the driver.
  */
 import "./env.js";
+import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -158,7 +159,7 @@ async function connect(): Promise<Db> {
   }
 
   // The embedded database is a development convenience; a deployment without DATABASE_URL is a misconfiguration.
-  if (process.env.VERCEL) throw new Error("DATABASE_URL is not set on this deployment");
+  if (process.env.VERCEL || process.env.CLOUDFLARE_WORKER) throw new Error("DATABASE_URL is not set on this deployment");
   const { PGlite, types } = await import("@electric-sql/pglite");
   const memory = process.env.DB_FILE === ":memory:";
   const dir = path.join(process.env.DATA_DIR ?? path.resolve(process.cwd(), "data"), "pg");
@@ -176,22 +177,53 @@ async function connect(): Promise<Db> {
 }
 
 let ready: Promise<Db> | null = null;
+let schemaChecked = false;
+
+/** Connects and creates the tables when they are missing, so a brand-new database needs no manual setup. */
+async function open(): Promise<Db> {
+  const db = await connect();
+  if (schemaChecked && db.driver === "postgres") return db;
+  if (db.driver === "pglite" || process.env.AUTO_MIGRATE === "1") {
+    await db.exec(SCHEMA);
+  } else {
+    const [row] = await db.query<{ present: boolean }>("SELECT to_regclass('public.rewards') IS NOT NULL AS present");
+    // The advisory lock makes two servers starting at the same moment take turns creating the tables.
+    if (!row?.present) await db.exec(`SELECT pg_advisory_xact_lock(4127001);\n${SCHEMA}`);
+  }
+  schemaChecked = true;
+  return db;
+}
+
+/** One connection for one request. Cloudflare Workers forbids reusing a socket that another request opened. */
+interface Scope {
+  db: Promise<Db> | null;
+}
+const scope = new AsyncLocalStorage<Scope>();
 
 /**
- * The shared connection. Tables are created automatically when they are missing, so a brand-new
- * database (local or Supabase) needs no manual setup. The check is one cheap query per cold start.
+ * Runs `work` with its own database connection, opened on the first query. Returns the result together with
+ * `release`, which closes the connection; call it once the response is on its way.
  */
+export async function withRequestDb<T>(work: () => Promise<T>): Promise<{ result: T; release: () => Promise<void> }> {
+  const own: Scope = { db: null };
+  const release = async () => {
+    const db = await own.db?.catch(() => null);
+    own.db = null;
+    await db?.close();
+  };
+  try {
+    return { result: await scope.run(own, work), release };
+  } catch (err) {
+    await release();
+    throw err;
+  }
+}
+
+/** The connection of the current request (Workers), or the one shared by the whole process (Node). */
 export function getDb(): Promise<Db> {
-  ready ??= connect().then(async (db) => {
-    if (db.driver === "pglite" || process.env.AUTO_MIGRATE === "1") {
-      await db.exec(SCHEMA);
-    } else {
-      const [row] = await db.query<{ present: boolean }>("SELECT to_regclass('public.rewards') IS NOT NULL AS present");
-      // The advisory lock makes two servers starting at the same moment take turns creating the tables.
-      if (!row?.present) await db.exec(`SELECT pg_advisory_xact_lock(4127001);\n${SCHEMA}`);
-    }
-    return db;
-  });
+  const own = scope.getStore();
+  if (own) return (own.db ??= open());
+  ready ??= open();
   // A failed connection must not be cached, or the instance would keep failing after the database recovers.
   ready.catch(() => {
     ready = null;
