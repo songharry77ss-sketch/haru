@@ -8,7 +8,7 @@
 | 항목 | 상태 |
 | --- | --- |
 | 코드 | 완료. `npm test` 21개 통과 |
-| 웹 배포 | **됨**. `https://haru-companion-kr.vercel.app`, Vercel 팀 `Harry's projects`, GitHub 연결됨. Neon DB `haru-companion-kr-db`(Singapore, Free), `ANTHROPIC_API_KEY` 등록됨. health: `{"ok":true,"db":"postgres","ai":"model"}`. 2026-11-22에 프로젝트가 일시 중지되어 있던 것을 다시 켰다(아래 기록) |
+| 웹 배포 | **2026-12-21 Cloudflare(`https://haru.craving.win`)로 옮김** — Vercel 팀이 무료 한도로 정지돼 옛 주소는 402. 아래는 옛 기록. **됨**. `https://haru-companion-kr.vercel.app`, Vercel 팀 `Harry's projects`, GitHub 연결됨. Neon DB `haru-companion-kr-db`(Singapore, Free), `ANTHROPIC_API_KEY` 등록됨. health: `{"ok":true,"db":"postgres","ai":"model"}`. 2026-11-22에 프로젝트가 일시 중지되어 있던 것을 다시 켰다(아래 기록) |
 | Android (Play) | **검토 전송함** (2026-11-13), 2026-11-14에도 "검토 중". 프로덕션 `5 (1.0)`(versionCode 5), 대한민국, 관리형 게시 꺼짐(승인되면 바로 공개). 결과는 Play Console → 게시 개요에서 확인 |
 | iOS (App Store) | **제출 직전에서 막힘** (2026-11-14에도 같음). 버전 1.0에 빌드 6·스크린샷·문구·연락처·콘텐츠 권한·개인정보 게시까지 끝. "심사에 추가"를 누르면 "계약 업데이트" 안내만 뜨고 진행되지 않는다. 원인은 Apple 쪽 법인 전환 미완료(아래 11-14 기록). 소유자가 미국 세금 양식 두 개를 내야 한다 |
 | 스토어 자료 | `store/ios`, `store/ios-6.3`, `store/android`에 스크린샷·아이콘, 문구와 양식 답변은 `store/STORE.md` |

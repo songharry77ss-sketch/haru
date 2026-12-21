@@ -14,6 +14,7 @@
     "test": "npm run test -w server",
     "native:sync": "npm run build:native -w web",
     "build:vercel": "node scripts/build-vercel.mjs",
+    "deploy:cf": "npm run build -w web && npx --yes wrangler@4 deploy",
     "db:migrate": "npm run db:migrate -w server"
   },
   "engines": {

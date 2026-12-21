@@ -13,9 +13,9 @@
 | 짧은 설명 (Android, 80자) | 돌보고 대화하며 마음을 알아가는 AI 반려 친구, 하루 |
 | 번들 ID / 패키지명 | `kr.haru.companion` |
 | 카테고리 | 라이프스타일 (보조: 건강 및 피트니스) — **키즈 카테고리 선택하지 않기** |
-| 개인정보처리방침 URL | `https://haru-companion-kr.vercel.app/privacy` |
-| 지원 URL | `https://haru-companion-kr.vercel.app/support` |
-| 계정 삭제 URL (Play) | `https://haru-companion-kr.vercel.app/support#delete` |
+| 개인정보처리방침 URL | `https://haru.craving.win/privacy` |
+| 지원 URL | `https://haru.craving.win/support` |
+| 계정 삭제 URL (Play) | `https://haru.craving.win/support#delete` |
 | 저작권 | 2026 CRAVING (App Store Connect에 입력된 값). 사업자 상호는 크레이빙이고 주식회사가 아니므로 "(주)"를 붙이지 않는다 |
 
 ## 설명 (두 스토어 공통)
