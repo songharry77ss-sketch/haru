@@ -25,7 +25,6 @@
       "migrations_dir": "server/migrations"
     }
   ],
-  "triggers": { "crons": [] },
   "routes": [{ "pattern": "haru.craving.win", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false,
