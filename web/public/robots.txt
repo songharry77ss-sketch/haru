@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /guardian/
+
+Sitemap: https://haru.craving.win/sitemap.xml

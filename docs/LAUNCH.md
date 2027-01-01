@@ -9,8 +9,8 @@
 | --- | --- |
 | 코드 | 완료. `npm test` 21개 통과 |
 | 웹 배포 | **2026-12-21 Cloudflare(`https://haru.craving.win`)로 옮김** — Vercel 팀이 무료 한도로 정지돼 옛 주소는 402. 아래는 옛 기록. **됨**. `https://haru-companion-kr.vercel.app`, Vercel 팀 `Harry's projects`, GitHub 연결됨. Neon DB `haru-companion-kr-db`(Singapore, Free), `ANTHROPIC_API_KEY` 등록됨. health: `{"ok":true,"db":"postgres","ai":"model"}`. 2026-11-22에 프로젝트가 일시 중지되어 있던 것을 다시 켰다(아래 기록) |
-| Android (Play) | **검토 전송함** (2026-11-13), 2026-11-14에도 "검토 중". 프로덕션 `5 (1.0)`(versionCode 5), 대한민국, 관리형 게시 꺼짐(승인되면 바로 공개). 결과는 Play Console → 게시 개요에서 확인 |
-| iOS (App Store) | **제출 직전에서 막힘** (2026-11-14에도 같음). 버전 1.0에 빌드 6·스크린샷·문구·연락처·콘텐츠 권한·개인정보 게시까지 끝. "심사에 추가"를 누르면 "계약 업데이트" 안내만 뜨고 진행되지 않는다. 원인은 Apple 쪽 법인 전환 미완료(아래 11-14 기록). 소유자가 미국 세금 양식 두 개를 내야 한다 |
+| Android (Play) | **공개됨**. 스토어 업데이트 날짜 2026-12-21(새 서버용 빌드), 대한민국 |
+| iOS (App Store) | **공개됨** (2026-12-22, 버전 1.0, Apple ID `6833322014`). <https://apps.apple.com/kr/app/id6833322014> |
 | 스토어 자료 | `store/ios`, `store/ios-6.3`, `store/android`에 스크린샷·아이콘, 문구와 양식 답변은 `store/STORE.md` |
 | AI 모델 | 미정. 소유자가 비용을 보고 정하기로 함(환경 변수 `CLAUDE_MODEL`) |
 
@@ -101,6 +101,25 @@
   - 다시 멈추지 않게 하려면 소유자가 Vercel → Settings → Billing → Spend Management의 한도와 "프로젝트 일시 중지" 설정을 확인해야 한다. 한도를 올리는 것은 비용 결정이라 소유자 몫이다.
 - 크롬 확장 연결이 2026-11-17부터 끊겨 있다(Claude Code와 확장의 claude.ai 계정 불일치). 그래서 Play 심사 결과와 Apple 계약 상태는 그 뒤로 확인하지 못했다.
   공개 스토어 페이지는 두 곳 모두 아직 없다.
+
+### 2026-12-02 진행 기록
+
+- **Play: 공개됨.** `https://play.google.com/store/apps/details?id=kr.haru.companion` 이 열린다(제목 `하루 - 마음을 알아주는 AI 친구`, 개발자 CRAVING, 업데이트 날짜 2026-11-13, 다운로드 1+).
+- **App Store: 심사 제출함** (소유자 요청 "바로 출시해줘"). App Store Connect API(월하 레포 `scripts/lib/asc-api.ts`, 같은 팀 키)로
+  reviewSubmission 생성 → 버전 1.0(빌드 6) 추가 → 제출. 2026-12-02 12:33 UTC, 상태 `WAITING_FOR_REVIEW`, 출시 방식 `AFTER_APPROVAL`(승인되면 바로 공개).
+  11-14에 막혔던 "계약 업데이트"는 이번 제출에서 걸리지 않았다(법인 전환이 반영된 것으로 보인다).
+- 웹 서버 health `{"ok":true,"db":"postgres","ai":"model"}`. 심사 중 서버가 멈추면 거절될 수 있으니 Vercel 일시 중지 설정을 확인할 것.
+- 앱 빌드(iOS 6, Android vc5)는 11-12 화면이다. 11-17 커밋(아래 시트 잘림 수정)은 다음 빌드에 들어간다.
+
+### 2026-12-30 진행 기록
+
+- **두 스토어 모두 공개 확인.** App Store 1.0(빌드 7) 2026-12-22 공개, Play 2026-12-21 업데이트. 새 서버 `haru.craving.win` health 정상.
+- 검색 순위(반영 전 기준값): `하루`, `하루 상담`, `하루 AI`, `AI 친구`, `감정일기` 등에서 두 스토어 모두 결과에 없음. iOS `하루 마음` 14위, `마음 친구` 110위,
+  Play는 `마음을 알아주는 AI 친구`에서 5위. iOS 평점 0개, Play 평점 1개(별 1개, 내용은 "고맙습니다").
+- 브랜치 `feat/store-search`에 준비함(**아직 스토어·운영 사이트에 반영 안 함**): 새 이름·부제·키워드·설명(`store/listing.json`, `store/STORE.md`), iOS 버전 1.0.1,
+  웹 검색용 `web/public/about.html`·`robots.txt`·`sitemap.xml`과 첫 화면 제목·설명.
+- 반영 방법: Play는 기본 스토어 등록정보를 고쳐 검토로 전송. iOS는 이름·부제·키워드가 새 버전에서만 바뀌므로 `ios.yml`로 1.0.1 빌드를 올리고 심사 제출. 사이트는 `npm run deploy:cf`.
+- 이 PC의 wrangler는 로그인이 안 되어 있다(소유자가 `npx wrangler@4 login`). 크롬의 App Store Connect에는 권한 없는 Apple 계정이 로그인되어 있다.
 
 ## 1. 웹 배포 (Vercel)
 
