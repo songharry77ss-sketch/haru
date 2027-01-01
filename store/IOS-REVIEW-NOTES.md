@@ -43,8 +43,7 @@ When a message suggests self-harm, abuse or danger, the app shows Korean helplin
 
 4. EXTERNAL SERVICES
 - Anthropic (Claude API): writes the character's replies. We send the nickname, age group, chat messages, character status and part of the latest diary entry. Korean mobile numbers and email addresses are masked first. The user is told this and must agree before an account is created.
-- Neon (PostgreSQL): database.
-- Cloudflare: hosting.
+- Cloudflare: hosting and database.
 There are no analytics, advertising or tracking SDKs, and no payment or third-party login services.
 
 5. REGIONS

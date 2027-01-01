@@ -3,7 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import { api } from "./api.js";
 
-/** The API application, shared by the long-running server (index.ts) and the Vercel function (vercel.ts). */
+/** The API application, shared by the long-running server (index.ts) and the Cloudflare Worker (worker.ts). */
 export const app = express();
 app.set("trust proxy", 1);
 app.disable("x-powered-by");

@@ -1,4 +1,4 @@
-import { one, query } from "./db.js";
+import { batch, one, query } from "./db.js";
 import { relationship } from "./catalog.js";
 import { dayKey, isLateNight } from "./time.js";
 
@@ -91,22 +91,19 @@ export async function logEvent(userId: string, type: string, data: Record<string
 }
 
 /**
- * Grant a reward at most `cap` times per day. One statement, so two taps arriving together can never
- * both slip under the cap. Returns what was granted (zeros when capped).
+ * Grant a reward at most `cap` times per day. Counting and paying are one transaction, so two taps arriving
+ * together can never both slip under the cap. Returns what was granted (zeros when capped).
  */
 export async function grant(userId: string, kind: string, cap: number, coins: number, gems = 0, now = Date.now()) {
-  const rows = await query(
-    `WITH bump AS (
-       INSERT INTO rewards (user_id, day, kind, count) VALUES (?, ?, ?, 1)
-       ON CONFLICT (user_id, day, kind) DO UPDATE SET count = rewards.count + 1 WHERE rewards.count < ?
-       RETURNING count
-     )
-     UPDATE users SET coins = coins + ?, gems = gems + ?
-      WHERE id = ? AND EXISTS (SELECT 1 FROM bump)
-     RETURNING id`,
-    [userId, dayKey(now), kind, cap, coins, gems, userId],
-  );
-  return rows.length ? { coins, gems } : { coins: 0, gems: 0 };
+  const [, paid] = await batch([
+    [
+      `INSERT INTO rewards (user_id, day, kind, count) VALUES (?, ?, ?, 1)
+       ON CONFLICT (user_id, day, kind) DO UPDATE SET count = rewards.count + 1 WHERE rewards.count < ?`,
+      [userId, dayKey(now), kind, cap],
+    ],
+    ["UPDATE users SET coins = coins + ?, gems = gems + ? WHERE id = ? AND changes() = 1 RETURNING id", [coins, gems, userId]],
+  ]);
+  return paid!.length ? { coins, gems } : { coins: 0, gems: 0 };
 }
 
 const QUESTS = [
