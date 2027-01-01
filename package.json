@@ -13,16 +13,13 @@
     "start": "npm run start -w server",
     "test": "npm run test -w server",
     "native:sync": "npm run build:native -w web",
-    "build:vercel": "node scripts/build-vercel.mjs",
     "deploy:cf": "npm run build -w web && npx --yes wrangler@4 deploy",
-    "db:migrate": "npm run db:migrate -w server"
+    "db:migrate": "npx --yes wrangler@4 d1 migrations apply haru --remote"
   },
   "engines": {
     "node": ">=22.13"
   },
   "devDependencies": {
-    "@electric-sql/pglite-socket": "^0.2.19",
-    "concurrently": "^10.0.7",
-    "esbuild": "^0.28.2"
+    "concurrently": "^10.0.7"
   }
 }

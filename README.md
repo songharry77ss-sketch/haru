@@ -21,21 +21,21 @@
 ## 구조
 
 ```
-server/   Express API (TypeScript) + PostgreSQL
+server/   Express API (TypeScript) + SQLite(Cloudflare D1)
   src/api.ts        라우트
   src/analysis.ts   행동 기반 정서 분석
   src/llm.ts        Claude 대화 + 오프라인 대화
   src/safety.ts     위험 감지 · 도움 기관 · 개인정보 가림
-  src/db.ts         DB 접속 (운영: Postgres / 개발: 내장 PGlite) + 스키마
+  src/db.ts         DB 접속 (운영: Cloudflare D1 / 개발: Node 내장 SQLite)
+  migrations/       표 정의
 web/      React + Vite 프론트엔드 (모바일 우선)
   android/, ios/    Capacitor 네이티브 앱 (kr.haru.companion)
-scripts/  build-vercel.mjs — Vercel 배포용 빌드
 store/    스토어 스크린샷 · 등록 문구 (STORE.md)
 ```
 
 ## 로컬 실행
 
-Node 22.13 이상이 필요합니다. 데이터베이스 설치는 필요 없습니다(내장 Postgres가 `./data`에 만들어집니다).
+Node 22.13 이상이 필요합니다. 데이터베이스 설치는 필요 없습니다(SQLite 파일이 `server/data`에 만들어집니다).
 
 ```bash
 npm install
@@ -51,20 +51,26 @@ API는 :8787, 웹은 :5173 에서 열립니다. 테스트는 `npm test`.
 
 | 이름 | 설명 |
 | --- | --- |
-| `DATABASE_URL` | Postgres 주소(풀러 주소 권장). Vercel의 Neon 연동이 자동으로 넣어 줍니다. 없으면 내장 DB |
 | `ANTHROPIC_API_KEY` | 설정하면 Claude로 대화합니다. 없으면 간단한 대화 모드 |
 | `CLAUDE_MODEL` | 기본 `claude-opus-5-5` |
 | `AI_DAILY_LIMIT` | 사용자 1명당 하루 AI 답변 수 상한(기본 40). 넘으면 내장 답변으로 대화해 비용을 막습니다 |
 | `CORS_ORIGINS` | 추가로 허용할 웹 출처(쉼표 구분). 네이티브 앱 출처는 기본 허용 |
 
-## 배포 (Vercel)
+## 배포 (Cloudflare)
 
-1. [vercel.com/new](https://vercel.com/new)에서 이 저장소를 Import 합니다 (Project Name `haru-companion-kr`, Framework Preset `Other`). 빌드 설정은 `vercel.json`이 정합니다.
-2. 환경 변수 `ANTHROPIC_API_KEY`를 넣고 Deploy 합니다.
-3. 프로젝트의 **Storage → Create Database → Neon(Postgres)** 로 데이터베이스를 만들고 프로젝트에 연결합니다 (Region: Singapore). `DATABASE_URL`이 자동으로 들어갑니다.
-4. **Redeploy** 합니다. 테이블은 첫 실행 때 자동으로 만들어집니다.
+운영 서버는 Cloudflare Worker `haru`, 데이터베이스는 Cloudflare D1 `haru`입니다. 설정은 `wrangler.jsonc`에 있습니다.
 
-이후에는 `main`에 push 할 때마다 자동 배포됩니다. 웹 파일은 Vercel CDN이, `/api/*`는 데이터베이스와 같은 지역(싱가포르 `sin1`)의 함수 하나가 처리합니다. 다른 지역의 Postgres를 쓰려면 환경 변수 `VERCEL_FUNCTION_REGION`을 바꾸세요. 모든 테이블은 RLS가 켜져 있어 API 서버(테이블 소유자)만 접근합니다.
+표를 바꿨다면 먼저 적용합니다.
+
+```bash
+npm run db:migrate
+```
+
+```bash
+npm run deploy:cf
+```
+
+비밀값 `ANTHROPIC_API_KEY`는 소유자가 `npx wrangler secret put ANTHROPIC_API_KEY`로 넣습니다.
 
 ## 앱 빌드
 

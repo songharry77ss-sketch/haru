@@ -1,6 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm ci",
-  "buildCommand": "npm run build:vercel"
+  "installCommand": "true",
+  "buildCommand": "mkdir -p old-address",
+  "outputDirectory": "old-address",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "https://haru.craving.win/$1"
+    }
+  ]
 }

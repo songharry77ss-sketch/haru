@@ -3,33 +3,30 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 
-// Runs the real API against an in-memory embedded Postgres. Set TEST_DATABASE_URL to run the same
-// suite through the production driver against any Postgres server.
-if (process.env.TEST_DATABASE_URL) {
-  process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
-} else {
-  delete process.env.DATABASE_URL;
-  process.env.DB_FILE = ":memory:";
-}
+// Runs the real API against an in-memory SQLite database. Set TEST_API_URL to run the same suite against a
+// running server instead, for example the Worker with a local D1 (`npx wrangler@4 dev`).
 delete process.env.ANTHROPIC_API_KEY;
 delete process.env.ANTHROPIC_AUTH_TOKEN;
 
-let server: Server;
+let server: Server | undefined;
 let base = "";
-let closeDb: () => Promise<void>;
 
 before(async () => {
-  const [{ app, errorHandler }, db] = await Promise.all([import("./app.js"), import("./db.js")]);
-  await db.getDb();
-  closeDb = db.closeDb;
+  if (process.env.TEST_API_URL) {
+    base = process.env.TEST_API_URL;
+    return;
+  }
+  const [{ app, errorHandler }, { setDb }, { openSqlite }] = await Promise.all([import("./app.js"), import("./db.js"), import("./sqlite.js")]);
+  setDb(openSqlite(":memory:"));
   app.use(errorHandler);
   server = app.listen(0);
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
 });
 
 after(async () => {
-  await new Promise((ok) => server.close(ok));
-  await closeDb();
+  // fetch keeps connections open; close() alone would wait for them.
+  server?.closeAllConnections();
+  await new Promise<void>((ok) => (server ? server.close(() => ok()) : ok()));
 });
 
 async function call(path: string, opts: { method?: string; body?: unknown; token?: string; origin?: string } = {}) {
@@ -111,6 +108,18 @@ test("the shop charges once, never twice, and outfits toggle", async () => {
   assert.equal(on.pet.equipped.neck, "bell");
   const off = (await call("/pet/equip", { token, body: { itemId: "bell" } })).json;
   assert.equal(off.pet.equipped.neck, undefined);
+});
+
+test("taps arriving together are paid for and rewarded once", async () => {
+  const { token, user } = await signUp();
+  const buys = await Promise.all([1, 2, 3].map(() => call("/shop/buy", { token, body: { itemId: "bell" } })));
+  assert.equal(buys.filter((r) => r.status === 200).length, 1);
+  const me = (await call("/me", { token })).json;
+  assert.equal(me.user.coins, user.coins - 80);
+  assert.equal(me.inventory.filter((i: string) => i === "bell").length, 1);
+
+  await Promise.all([1, 2, 3].map(() => call("/diary", { token, body: { content: "같이 눌렀다", mood: "joy" } })));
+  assert.equal((await call("/me", { token })).json.user.gems, user.gems + 1);
 });
 
 test("chat answers offline, hides contact details and escalates crisis language", async () => {

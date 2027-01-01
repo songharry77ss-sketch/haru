@@ -4,8 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { app, errorHandler } from "./app.js";
-import { getDb } from "./db.js";
+import { setDb } from "./db.js";
 import { llmEnabled } from "./llm.js";
+import { openSqlite } from "./sqlite.js";
 
 // Long-running server for local development and Docker: the API plus the built web app.
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -32,7 +33,8 @@ if (fs.existsSync(WEB_DIST)) {
 }
 app.use(errorHandler);
 
-const db = await getDb();
+const file = process.env.DB_FILE ?? path.join(process.env.DATA_DIR ?? path.resolve(process.cwd(), "data"), "haru.db");
+setDb(openSqlite(file));
 app.listen(PORT, () => {
-  console.log(`haru server on :${PORT} (DB: ${db.driver === "postgres" ? "Postgres" : "embedded PGlite"}, AI: ${llmEnabled() ? "Claude" : "offline replies"})`);
+  console.log(`haru server on :${PORT} (DB: ${file}, AI: ${llmEnabled() ? "Claude" : "offline replies"})`);
 });

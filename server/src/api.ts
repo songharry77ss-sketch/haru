@@ -1,7 +1,7 @@
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import crypto from "node:crypto";
 import { z } from "zod";
-import { getDb, one, query } from "./db.js";
+import { batch, getDb, one, query } from "./db.js";
 import { code, newToken, requireUser, sha256, userById, type User } from "./auth.js";
 import { CHARACTERS, FOODS, ITEMS, STARTER_ITEMS, itemById, relationship, type FoodId } from "./catalog.js";
 import { dailyQuests, grant, loadPet, logEvent, petView, react, savePet, type Mood, type PetRow } from "./pet.js";
@@ -71,7 +71,7 @@ async function state(userId: string, now = Date.now(), pet?: PetRow) {
 
 api.get("/health", async (_req, res) => {
   try {
-    const db = await getDb();
+    const db = getDb();
     await db.query("SELECT 1");
     res.json({ ok: true, db: db.driver, ai: llmEnabled() ? "model" : "offline" });
   } catch (err) {
@@ -100,23 +100,19 @@ api.post(
     const now = Date.now();
     const id = crypto.randomUUID();
     const token = newToken();
-    // One statement creates the account, its pet and the starter items together — or nothing at all.
-    await query(
-      `WITH u AS (
-         INSERT INTO users (id, token_hash, recovery_code, guardian_code, nickname, age_group, character, pet_name, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-         RETURNING id
-       ), p AS (
-         INSERT INTO pets (user_id, equipped, last_tick) SELECT id, ?::text, ?::bigint FROM u
-       )
-       INSERT INTO inventory (user_id, item_id, acquired_at)
-       SELECT u.id, i.item_id, ?::bigint FROM u CROSS JOIN (VALUES ${STARTER_ITEMS.map(() => "(?::text)").join(", ")}) AS i(item_id)`,
+    // The account, its pet and the starter items are created together — or nothing at all.
+    await batch([
       [
-        id, sha256(token), `HARU-${code(3)}`, code(2), body.nickname, body.ageGroup, body.character, body.petName, now,
-        JSON.stringify({ hat: "ribbon" }), now,
-        now, ...STARTER_ITEMS,
+        `INSERT INTO users (id, token_hash, recovery_code, guardian_code, nickname, age_group, character, pet_name, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, sha256(token), `HARU-${code(3)}`, code(2), body.nickname, body.ageGroup, body.character, body.petName, now],
       ],
-    );
+      ["INSERT INTO pets (user_id, equipped, last_tick) VALUES (?, ?, ?)", [id, JSON.stringify({ hat: "ribbon" }), now]],
+      [
+        `INSERT INTO inventory (user_id, item_id, acquired_at) VALUES ${STARTER_ITEMS.map(() => "(?, ?, ?)").join(", ")}`,
+        STARTER_ITEMS.flatMap((item) => [id, item, now]),
+      ],
+    ]);
     await logEvent(id, "session", { hour: local(now).hour, first: true }, now);
     await grant(id, "checkin", 1, 30, 0, now);
     res.status(201).json({ token, ...(await state(id, now)) });
@@ -289,7 +285,7 @@ api.post(
       meal &&
       (await one(
         `SELECT 1 AS fed FROM events
-          WHERE user_id = ? AND type = 'feed' AND created_at >= ? AND (data::jsonb)->>'slot' = ? LIMIT 1`,
+          WHERE user_id = ? AND type = 'feed' AND created_at >= ? AND data ->> 'slot' = ? LIMIT 1`,
         [user.id, now - 5 * 3_600_000, meal.slot],
       ));
     const slot = meal && !alreadyFed ? meal.slot : null;
@@ -374,18 +370,17 @@ api.post(
     if (!item || item.kind === "food") return res.status(404).json({ error: "not_found" });
     if (await owns(user.id, item.id)) return res.status(409).json({ error: "already_owned", message: "이미 가지고 있어요" });
     // `currency` comes from the catalog ("coins" | "gems"), never from the request. Paying and receiving the
-    // item happen in one statement, so a double tap cannot charge twice or leave a paid-for item missing.
+    // item are one transaction, and nothing is paid for an item already owned, so a double tap cannot charge
+    // twice or leave a paid-for item missing.
     const col = item.currency;
-    const bought = await one(
-      `WITH pay AS (
-         UPDATE users SET ${col} = ${col} - ? WHERE id = ? AND ${col} >= ? RETURNING id
-       )
-       INSERT INTO inventory (user_id, item_id, acquired_at)
-       SELECT id, ?::text, ?::bigint FROM pay
-       ON CONFLICT (user_id, item_id) DO NOTHING
-       RETURNING item_id`,
-      [item.price, user.id, item.price, item.id, Date.now()],
-    );
+    const [, [bought]] = await batch([
+      [
+        `UPDATE users SET ${col} = ${col} - ?
+          WHERE id = ? AND ${col} >= ? AND NOT EXISTS (SELECT 1 FROM inventory WHERE user_id = ? AND item_id = ?)`,
+        [item.price, user.id, item.price, user.id, item.id],
+      ],
+      ["INSERT INTO inventory (user_id, item_id, acquired_at) SELECT ?, ?, ? WHERE changes() = 1 RETURNING item_id", [user.id, item.id, Date.now()]],
+    ]);
     if (!bought)
       return res.status(402).json({ error: "not_enough", message: col === "coins" ? "코인이 부족해요" : "보석이 부족해요" });
     res.json(await state(user.id));
